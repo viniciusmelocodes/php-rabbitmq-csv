@@ -1,0 +1,42 @@
+services:
+  rabbitmq:
+    image: rabbitmq:3.13-management
+    container_name: php-rabbitmq3-csv
+    ports:
+      - "5674:5672"
+      - "15674:15672"
+    environment:
+      RABBITMQ_DEFAULT_USER: guest
+      RABBITMQ_DEFAULT_PASS: guest123
+    volumes:
+      - rabbitmq_data:/var/lib/rabbitmq
+    healthcheck:
+      test: rabbitmq-diagnostics -q check_port_listener 5672
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 40s
+
+  app:
+    build:
+      context: /home/vinicius/dev/php-rabbitmq-csv
+    container_name: php-rabbitmq3-csv-app
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+    working_dir: /app
+    stdin_open: true
+    tty: true
+    environment:
+      RABBITMQ_HOST: rabbitmq
+      RABBITMQ_PORT: 5672
+      RABBITMQ_USER: guest
+      RABBITMQ_PASSWORD: guest123
+      RABBITMQ_VHOST: /
+      RABBITMQ_QUEUE: planilha_modelo
+      PLANILHA_MODELO_PATH: /app/planilha_modelo.csv
+    volumes:
+      - /home/vinicius/dev/php-rabbitmq-csv:/app
+
+volumes:
+  rabbitmq_data:
